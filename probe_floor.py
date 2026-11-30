@@ -116,9 +116,24 @@ def pull(slug, etype, start, end, writer):
             if row:
                 writer.writerow(row)
                 STATS["rows"] += 1
+        print(f"    {slug}/{etype} +{len(evs)} got={STATS['rows']} calls={STATS['calls']}", flush=True)
         cursor = data.get("next")
         if not cursor or not evs:
             return bool(evs)
+
+
+def sync_done(path, done_path):
+    """Tandai hari yang sudah ada di CSV sebagai selesai, kecuali 2 hari terbaru.
+
+    Melindungi dari marker yang hilang karena proses terhenti di tengah hari.
+    """
+    if not os.path.exists(path) or os.path.getsize(path) == 0:
+        return
+    days = sorted({r["ts_utc"][:10] for r in csv.DictReader(open(path))
+                   if r.get("ts_utc")})
+    for d in days[:-2]:
+        with open(done_path, "a") as df:
+            df.write(d + "\n")
 
 
 def main():
@@ -131,6 +146,7 @@ def main():
     for slug in slugs:
         path = os.path.join(OUT, f"{slug}.csv")
         done_path = os.path.join(DONE, f"{slug}.txt")
+        sync_done(path, done_path)
         done = set()
         if os.path.exists(done_path):
             done = {l.strip() for l in open(done_path) if l.strip()}
