@@ -27,3 +27,5 @@ runs/
 .idea/
 .DS_Store
 done/
+wallet.txt
+pull.log

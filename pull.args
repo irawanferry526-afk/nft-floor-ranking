@@ -1,0 +1,4 @@
+# Parameter penarikan. Ganti SLUGS setelah kohort dikunci, lalu:
+#   sudo systemctl restart nftpull
+SLUGS="azuki,doodles-official"
+DAYS="45"
