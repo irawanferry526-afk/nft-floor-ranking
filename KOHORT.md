@@ -41,3 +41,17 @@ keterbatasan ditulis. Jangan menunggu backfill sampai melewati jadwal.
 
 - 6 Des: panel <60% → potong kohort ke 40
 - 8 Des: data belum kering → hentikan backfill, kunci panel
+
+## Hasil akhir pemilihan (30 Nov 2026)
+
+50 koleksi terkunci, diambil dari tiga sumber kandidat (urutan volume 30 hari, market cap, dan
+urutan volume dengan ambang lebih longgar).
+
+Ambang kriteria akhir: floor ≥ 0,08 ETH, ≥ 25 sale/30 hari, ≥ 50 holder, kategori pfps/art/
+collectibles/photography, tanpa derivatif satu keluarga.
+
+Catatan kejujuran: 16 koleksi teratas memenuhi ambang ketat (≥ 0,15 ETH, ≥ 60 sale/30 hari).
+Sisanya masuk lewat ambang longgar demi mencapai N=50 karena pasokan koleksi likuid di Ethereum
+lebih kecil dari perkiraan. Ini ditulis di Limitations.
+
+Sebaran: sale/30 hari 25–1.647; floor 0,083–28,1 ETH.
