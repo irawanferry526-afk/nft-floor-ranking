@@ -15,7 +15,7 @@ Ini bukan versi ideal. Ini versi yang masih bisa selesai.
 | Gambar | 32 token/hari | **16 token/hari** | unduhan ±43 ribu, bukan 86 ribu |
 | Jurnal | SINTA 2 | **SINTA 4 dalam kampus** | lebih cepat & murah |
 
-Beban mesin: 50 × 45 × 13 = 29.250 panggilan ≈ **6 hari nonstop** (±146 jam pada 200/jam).
+Laju terukur dengan key permanen: ±1.800 panggilan/jam (120/menit). 50 × 365 × 13 = 237.500 panggilan ≈ **5,5 hari**.
 
 ## Jadwal harian
 

@@ -21,7 +21,7 @@ OUT = os.path.join(ROOT, "data")
 DONE = os.path.join(ROOT, "done")
 KEY = open(os.path.join(ROOT, "oskey.txt")).read().strip()
 DAY = 86400
-PACE = 36.0         # detik antar panggilan. Endpoint event punya ember RESOURCE sendiri:
+PACE = 1.6          # key permanen: 120/menit (x-ratelimit-limit), pace 1,6 dtk aman jauh di bawahnya
                     # x-resource-ratelimit-limit 100 (per jam), terpisah dari ember akun 600.
 REMAIN = None
 RESET = None
