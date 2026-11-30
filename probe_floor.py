@@ -21,11 +21,13 @@ OUT = os.path.join(ROOT, "data")
 DONE = os.path.join(ROOT, "done")
 KEY = open(os.path.join(ROOT, "oskey.txt")).read().strip()
 DAY = 86400
-PACE = 18.0         # detik antar panggilan (~200/jam). Kuota nyata jauh lebih ketat dari 600/h:
-                    # 429 berulang dengan Retry-After 10-20 dtk, sehingga pace 9 dtk pun menabrak.
+PACE = 36.0         # detik antar panggilan. Endpoint event punya ember RESOURCE sendiri:
+                    # x-resource-ratelimit-limit 100 (per jam), terpisah dari ember akun 600.
 REMAIN = None
 RESET = None
 CONSEC = 0
+RES_REMAIN = None
+RES_RESET = None
 FIELDS = ["collection", "event_type", "ts_utc", "price_eth", "symbol",
           "token_id", "seller", "buyer", "tx", "order_hash"]
 
@@ -35,7 +37,7 @@ STATS = {"calls": 0, "rows": 0, "errors": 0, "empty_days": 0}
 
 
 def call(url):
-    global REMAIN, RESET, CONSEC
+    global REMAIN, RESET, CONSEC, RES_REMAIN, RES_RESET
     req = urllib.request.Request(url, headers={"x-api-key": KEY,
                                                "accept": "application/json",
                                                "User-Agent": "curl/8.5.0"})
@@ -45,6 +47,8 @@ def call(url):
             try:
                 REMAIN = int(r.headers.get("X-RateLimit-Remaining") or REMAIN)
                 RESET = int(r.headers.get("X-RateLimit-Reset") or RESET)
+                RES_REMAIN = int(r.headers.get("x-resource-ratelimit-remaining") or RES_REMAIN)
+                RES_RESET = int(r.headers.get("x-resource-ratelimit-reset") or RES_RESET)
             except (TypeError, ValueError):
                 pass
             CONSEC = 0
@@ -64,11 +68,13 @@ def call(url):
         print(f"  ERR {e} {url}", flush=True)
         return {}
     finally:
-        if REMAIN is not None and REMAIN < 15 and RESET:
-            wait = max(RESET - int(time.time()), 0) + 2
-            if wait:
-                print(f"  bucket low ({REMAIN}) -> tunggu {wait}s", flush=True)
-                time.sleep(min(wait, 120))
+        # Ember RESOURCE (event endpoint) = 100/jam tapi terisi bertahap (~1 token/36 dtk).
+        # Jadi cukup tunggu sampai reset bila resetnya dekat; kalau jauh, pakai PACE dan
+        # biarkan Retry-After pada 429 yang menentukan.
+        wait = max((RES_RESET or 0) - int(time.time()), 0) + 2 if RES_RESET else 0
+        if RES_REMAIN is not None and RES_REMAIN < 8 and 0 < wait < 120:
+            print(f"  ember resource tipis ({RES_REMAIN}) -> tunggu {wait}s", flush=True)
+            time.sleep(wait)
         else:
             time.sleep(PACE)
 
