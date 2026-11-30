@@ -1,0 +1,28 @@
+# .gitignore — repo publik, jangan sampai kredensial ikut
+
+# API key
+oskey.txt
+.env
+*.key
+
+# Lingkungan Python
+.venv/
+__pycache__/
+*.pyc
+
+# Data mentah (besar, diunduh ulang lewat skrip)
+data/*.csv
+data/*.jsonl
+probe.log
+manifest.json
+
+# Hasil eksperimen
+runs/
+*.pkl
+*.parquet
+*.npy
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
