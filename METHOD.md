@@ -77,3 +77,8 @@ mati tetap dipakai.
 
 Benih tetap, `requirements.txt` terkunci, manifest unduhan, hash dataset, skrip split tersimpan.
 Arsip kode disiapkan untuk lampiran SOP FTIK.
+
+## 10. Pemangkasan karena tenggat (15 Jan 2027)
+
+Kohort 60 koleksi × 45 hari, satu fold walk-forward, ablasi A0/A3/A5/A7 saja, 16 token/hari.
+Rincian jadwal: TIMELINE-6W.md. Keterbatasan ini wajib ditulis eksplisit, bukan disembunyikan.
