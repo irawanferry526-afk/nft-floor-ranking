@@ -18,28 +18,44 @@ from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "data")
+DONE = os.path.join(ROOT, "done")
 KEY = open(os.path.join(ROOT, "oskey.txt")).read().strip()
 DAY = 86400
-PACE = 7.5          # seconds between calls (~480/hour, under the 600/h bucket)
+PACE = 18.0         # detik antar panggilan (~200/jam). Kuota nyata jauh lebih ketat dari 600/h:
+                    # 429 berulang dengan Retry-After 10-20 dtk, sehingga pace 9 dtk pun menabrak.
+REMAIN = None
+RESET = None
+CONSEC = 0
 FIELDS = ["collection", "event_type", "ts_utc", "price_eth", "symbol",
           "token_id", "seller", "buyer", "tx", "order_hash"]
 
 os.makedirs(OUT, exist_ok=True)
+os.makedirs(DONE, exist_ok=True)
 STATS = {"calls": 0, "rows": 0, "errors": 0, "empty_days": 0}
 
 
 def call(url):
+    global REMAIN, RESET, CONSEC
     req = urllib.request.Request(url, headers={"x-api-key": KEY,
                                                "accept": "application/json",
                                                "User-Agent": "curl/8.5.0"})
     STATS["calls"] += 1
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
+            try:
+                REMAIN = int(r.headers.get("X-RateLimit-Remaining") or REMAIN)
+                RESET = int(r.headers.get("X-RateLimit-Reset") or RESET)
+            except (TypeError, ValueError):
+                pass
+            CONSEC = 0
             return json.load(r)
     except urllib.error.HTTPError as e:
         STATS["errors"] += 1
         if e.code == 429:
-            time.sleep(30)
+            CONSEC += 1
+            wait = int(e.headers.get("Retry-After") or 30) * (1 + min(CONSEC, 3))
+            print(f"  429 ({CONSEC}x) -> backoff {wait}s", flush=True)
+            time.sleep(wait)
             return call(url)
         print(f"  HTTP {e.code} {url}", flush=True)
         return {}
@@ -48,7 +64,13 @@ def call(url):
         print(f"  ERR {e} {url}", flush=True)
         return {}
     finally:
-        time.sleep(PACE)
+        if REMAIN is not None and REMAIN < 15 and RESET:
+            wait = max(RESET - int(time.time()), 0) + 2
+            if wait:
+                print(f"  bucket low ({REMAIN}) -> tunggu {wait}s", flush=True)
+                time.sleep(min(wait, 120))
+        else:
+            time.sleep(PACE)
 
 
 def norm(ev, slug):
@@ -102,24 +124,29 @@ def main():
 
     for slug in slugs:
         path = os.path.join(OUT, f"{slug}.csv")
-        have = set()
-        if os.path.exists(path):
-            with open(path) as f:
-                have = {l.split(",")[0] + l.split(",")[2] for l in f.readlines()[1:]}
-        mode = "a" if have else "w"
-        with open(path, mode, newline="") as f:
+        done_path = os.path.join(DONE, f"{slug}.txt")
+        done = set()
+        if os.path.exists(done_path):
+            done = {l.strip() for l in open(done_path) if l.strip()}
+        mode = "a" if os.path.exists(path) and os.path.getsize(path) > 0 else "w"
+        with open(path, mode, newline="") as f, open(done_path, "a") as df:
             w = csv.DictWriter(f, fieldnames=FIELDS)
             if mode == "w":
                 w.writeheader()
             t = start
             while t < end:
                 nxt = t + timedelta(days=1)
+                if t.date().isoformat() in done:
+                    t = nxt
+                    continue
                 got = False
                 for etype in ("sale", "listing"):
                     got |= pull(slug, etype, int(t.timestamp()), int(nxt.timestamp()), w)
                 if not got:
                     STATS["empty_days"] += 1
                 f.flush()
+                df.write(t.date().isoformat() + "\n")
+                df.flush()
                 t = nxt
                 print(f"  {slug} {t.date()} rows={STATS['rows']} calls={STATS['calls']}", flush=True)
 
