@@ -21,7 +21,7 @@ OUT = os.path.join(ROOT, "data")
 DONE = os.path.join(ROOT, "done")
 KEY = open(os.path.join(ROOT, "oskey.txt")).read().strip()
 DAY = 86400
-PACE = 1.6          # key permanen: 120/menit (x-ratelimit-limit), pace 1,6 dtk aman jauh di bawahnya
+PACE = 1.0          # key permanen, batas 120/menit: pace 1,0 dtk ≈ 3.600/jam (separuh batas)
                     # x-resource-ratelimit-limit 100 (per jam), terpisah dari ember akun 600.
 REMAIN = None
 RESET = None
